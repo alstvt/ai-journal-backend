@@ -1,5 +1,6 @@
 const express = require("express");
 const { getPrompt } = require("../config/prompt");
+const { deviceRateLimiter } = require("../middleware/deviceRateLimiter");
 
 const router = express.Router();
 
@@ -35,7 +36,7 @@ const hasForeignText = (text) => {
 	return withoutAllowed.length > 2;
 };
 
-router.post("/", async (req, res) => {
+router.post("/", deviceRateLimiter, async (req, res) => {
 	const { messages, style } = req.body;
 
 	if (!messages || !Array.isArray(messages)) {
