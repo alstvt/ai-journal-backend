@@ -1,5 +1,5 @@
 const express = require("express");
-const { SYSTEM_PROMPT } = require("../config/prompt");
+const { getPrompt } = require("../config/prompt");
 
 const router = express.Router();
 
@@ -28,8 +28,6 @@ const callGroq = async (messages) => {
 	return data.choices[0].message.content;
 };
 
-// Проверяем есть ли в тексте символы не из русского алфавита
-// Разрешены: кириллица, пробелы, цифры, стандартная пунктуация
 const hasForeignText = (text) => {
 	const cleaned = text.replace(/AI Journal/gi, "");
 	const allowedPattern = /[а-яА-ЯёЁ0-9\s.,!?;:()«»\-—…"']/g;
@@ -38,7 +36,7 @@ const hasForeignText = (text) => {
 };
 
 router.post("/", async (req, res) => {
-	const { messages } = req.body;
+	const { messages, style } = req.body;
 
 	if (!messages || !Array.isArray(messages)) {
 		return res
@@ -48,7 +46,7 @@ router.post("/", async (req, res) => {
 
 	try {
 		const baseMessages = [
-			{ role: "system", content: SYSTEM_PROMPT },
+			{ role: "system", content: getPrompt(style) },
 			...messages,
 		];
 
