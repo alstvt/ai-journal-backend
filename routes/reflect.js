@@ -1,6 +1,7 @@
 const express = require("express");
 const { getPrompt } = require("../config/prompt");
 const { deviceRateLimiter } = require("../middleware/deviceRateLimiter");
+const { getMemoryContext } = require("../utils/getMemoryContext");
 
 const router = express.Router();
 
@@ -37,7 +38,7 @@ const hasForeignText = (text) => {
 };
 
 router.post("/", deviceRateLimiter, async (req, res) => {
-	const { messages, style } = req.body;
+	const { messages, style, session_id } = req.body;
 
 	if (!messages || !Array.isArray(messages)) {
 		return res
@@ -46,8 +47,21 @@ router.post("/", deviceRateLimiter, async (req, res) => {
 	}
 
 	try {
+		const memoryContext = await getMemoryContext(
+			req.body.device_id,
+			session_id,
+		);
+		console.log(
+			"device_id:",
+			req.body.device_id,
+			"| memory длина:",
+			memoryContext.length,
+		);
+		console.log("context:", memoryContext);
+
+		const systemPrompt = getPrompt(style) + memoryContext;
 		const baseMessages = [
-			{ role: "system", content: getPrompt(style) },
+			{ role: "system", content: systemPrompt },
 			...messages,
 		];
 
@@ -63,7 +77,6 @@ router.post("/", deviceRateLimiter, async (req, res) => {
 					content: `В твоём ответе есть слова или символы не на русском языке. Перепиши ответ полностью на русском языке, сохранив смысл, тон и длину. Не добавляй пояснений — только сам переписанный ответ.`,
 				},
 			];
-
 			reply = await callGroq(retryMessages);
 			attempts++;
 		}
